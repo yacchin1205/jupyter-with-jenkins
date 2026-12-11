@@ -18,6 +18,16 @@ After Jupyter Notebook is open, you can open the Jenkins UI from the `jenkins` m
 
 The notebook [Using Selenium.ipynb](Using%20Selenium.ipynb) shows you how to use Selenium from Jupyter Notebook.
 
+## Using Passkey
+
+The notebook [Using Passkey.ipynb](Using%20Passkey.ipynb) shows you how to register a passkey with a virtual authenticator of Selenium, save it to a file, and log in with it in later runs.
+
+## Desktop
+
+You can open a Linux desktop (XFCE) from the `Desktop` launcher. With `use_desktop = True` in [Using Passkey.ipynb](Using%20Passkey.ipynb), Chrome is shown on the desktop, so you can operate the browser by hand, e.g. for the first sign-up of a site.
+
+Chrome on the desktop runs with `--no-sandbox`, as the default seccomp profile of Docker does not let Chrome create its sandbox. Use it only for sites you trust.
+
 ## Running notebook periodically
 
 You can use [papermill](https://github.com/nteract/papermill) to let Jenkins execute your notebook.
