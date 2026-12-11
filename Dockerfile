@@ -54,7 +54,7 @@ RUN cd /usr/local/sbin/ && \
     ln -s /usr/local/sbin/chromedriver-linux64/chromedriver /usr/local/sbin/chromedriver && \
     rm /tmp/resource/chromedriver-linux64.zip
 
-RUN pip --no-cache-dir install selenium
+RUN pip --no-cache-dir install selenium webauthn
 
 # Playwright
 RUN pip --no-cache-dir install pytest-playwright && \
@@ -79,6 +79,9 @@ RUN mkdir -p /opt/jupyter-with-jenkins/original/bin/ && \
     cp /tmp/resource/conf/bin/*.sh /opt/jupyter-with-jenkins/bin/ && \
     chmod +x /opt/conda/bin/jupyterhub-singleuser /opt/conda/bin/jupyter-notebook /opt/conda/bin/jupyter-lab \
         /opt/jupyter-with-jenkins/bin/*
+
+# WebAuthn server for Using Passkey.ipynb
+RUN cp -r /tmp/resource/passkey-demo /opt/jupyter-with-jenkins/passkey-demo
 
 # Configuration for Server Proxy
 RUN cat /tmp/resource/conf/jupyter_notebook_config.py >> $CONDA_DIR/etc/jupyter/jupyter_notebook_config.py

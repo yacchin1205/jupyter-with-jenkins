@@ -20,7 +20,7 @@ The notebook [Using Selenium.ipynb](Using%20Selenium.ipynb) shows you how to use
 
 ## Using Passkey
 
-The notebook [Using Passkey.ipynb](Using%20Passkey.ipynb) shows you how to register a passkey with a virtual authenticator of Selenium, save it to a file, and log in with it in later runs.
+The notebook [Using Passkey.ipynb](Using%20Passkey.ipynb) shows you how to register a passkey with a virtual authenticator of Selenium, save it to a file, and log in with it in later runs. It runs against a WebAuthn demo server in the container ([passkey-demo](passkey-demo)), so it accesses no external site.
 
 ## Desktop
 
