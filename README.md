@@ -64,6 +64,13 @@ $ docker logs jupyter-with-jenkins
 
 Enter the `token string` part of the above `token=token string` into the browser.
 
+To log in with a password instead, pass its hash in the environment variable `JUPYTER_HASHED_PASSWORD`, e.g. from a secret store of your container platform.
+You can make the hash as follows; it asks for the password.
+
+```
+$ docker run --rm -it yacchin1205/jupyter-with-jenkins python -c "from jupyter_server.auth import passwd; print(passwd())"
+```
+
 
 ## On Amazon Elastic Container Service
 
