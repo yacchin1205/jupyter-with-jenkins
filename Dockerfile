@@ -24,6 +24,23 @@ RUN sh -c 'wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | 
     && apt-get update && apt-get install -y xvfb google-chrome-stable \
     && rm -rf /var/lib/apt/lists/*
 
+# Desktop (XFCE over VNC) proxied by Jupyter at /desktop/
+RUN apt-get update && apt-get install -yq dbus-x11 xfce4 xfce4-panel xfce4-session xfce4-settings \
+       xubuntu-icon-theme tigervnc-standalone-server \
+    && apt-get clean && rm -rf /var/lib/apt/lists/* \
+    && sed -i 's/^enabled=True/enabled=False/' /etc/xdg/user-dirs.conf \
+    && grep -q '^enabled=False' /etc/xdg/user-dirs.conf \
+    && pip --no-cache-dir install jupyter-remote-desktop-proxy
+
+# Chrome on the desktop cannot create its sandbox under the default seccomp profile of Docker;
+# relaxing the profile instead makes the XFCE session crash (image loaders fail in bwrap)
+RUN printf '#!/bin/sh\nexec /usr/bin/google-chrome-stable --no-sandbox "$@"\n' > /usr/local/bin/google-chrome-desktop \
+    && chmod +x /usr/local/bin/google-chrome-desktop \
+    && update-alternatives --install /usr/bin/x-www-browser x-www-browser /usr/local/bin/google-chrome-desktop 300 \
+    && sed -i 's#^Exec=/usr/bin/google-chrome-stable#Exec=/usr/local/bin/google-chrome-desktop#' \
+       /usr/share/applications/google-chrome.desktop \
+    && grep -q '^Exec=/usr/local/bin/google-chrome-desktop' /usr/share/applications/google-chrome.desktop
+
 COPY . /tmp/resource
 
 # ChromeDriver
@@ -37,7 +54,7 @@ RUN cd /usr/local/sbin/ && \
     ln -s /usr/local/sbin/chromedriver-linux64/chromedriver /usr/local/sbin/chromedriver && \
     rm /tmp/resource/chromedriver-linux64.zip
 
-RUN pip --no-cache-dir install selenium
+RUN pip --no-cache-dir install selenium webauthn
 
 # Playwright
 RUN pip --no-cache-dir install pytest-playwright && \
@@ -62,6 +79,9 @@ RUN mkdir -p /opt/jupyter-with-jenkins/original/bin/ && \
     cp /tmp/resource/conf/bin/*.sh /opt/jupyter-with-jenkins/bin/ && \
     chmod +x /opt/conda/bin/jupyterhub-singleuser /opt/conda/bin/jupyter-notebook /opt/conda/bin/jupyter-lab \
         /opt/jupyter-with-jenkins/bin/*
+
+# WebAuthn server for Using Passkey.ipynb
+RUN cp -r /tmp/resource/passkey-demo /opt/jupyter-with-jenkins/passkey-demo
 
 # Configuration for Server Proxy
 RUN cat /tmp/resource/conf/jupyter_notebook_config.py >> $CONDA_DIR/etc/jupyter/jupyter_notebook_config.py
