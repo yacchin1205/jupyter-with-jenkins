@@ -23,3 +23,9 @@ c.ServerProxy.servers = {
     'timeout': 30,
   }
 }
+
+# Password given by its hash, e.g. from a secret of the container platform
+import os
+
+if 'JUPYTER_HASHED_PASSWORD' in os.environ:
+    c.PasswordIdentityProvider.hashed_password = os.environ['JUPYTER_HASHED_PASSWORD']
