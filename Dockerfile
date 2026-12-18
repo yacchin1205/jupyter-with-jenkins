@@ -41,18 +41,18 @@ RUN printf '#!/bin/sh\nexec /usr/bin/google-chrome-stable --no-sandbox "$@"\n' >
        /usr/share/applications/google-chrome.desktop \
     && grep -q '^Exec=/usr/local/bin/google-chrome-desktop' /usr/share/applications/google-chrome.desktop
 
-COPY . /tmp/resource
+COPY . /opt/jupyter-with-jenkins/resource
 
 # ChromeDriver
 RUN cd /usr/local/sbin/ && \
     dpkg -s google-chrome-stable | grep Version && \
     export CHROME_MAJOR_VERSION=$(dpkg -s google-chrome-stable | grep Version | sed -r 's/Version: ([0-9]+\.[0-9\.]+)-[0-9]*/\1/') && \
     echo CHROME_MAJOR_VERSION=${CHROME_MAJOR_VERSION} && \
-    wget -O /tmp/resource/chromedriver-linux64.zip $(python3 /tmp/resource/util/resolve-chromedriver-url.py --chrome-version ${CHROME_MAJOR_VERSION} --platform linux64) && \
-    unzip /tmp/resource/chromedriver-linux64.zip && \
+    wget -O /opt/jupyter-with-jenkins/resource/chromedriver-linux64.zip $(python3 /opt/jupyter-with-jenkins/resource/util/resolve-chromedriver-url.py --chrome-version ${CHROME_MAJOR_VERSION} --platform linux64) && \
+    unzip /opt/jupyter-with-jenkins/resource/chromedriver-linux64.zip && \
     chmod +x chromedriver-linux64/chromedriver && \
     ln -s /usr/local/sbin/chromedriver-linux64/chromedriver /usr/local/sbin/chromedriver && \
-    rm /tmp/resource/chromedriver-linux64.zip
+    rm /opt/jupyter-with-jenkins/resource/chromedriver-linux64.zip
 
 RUN pip --no-cache-dir install selenium webauthn
 
@@ -64,10 +64,14 @@ RUN pip --no-cache-dir install pytest-playwright && \
 RUN mamba install --quiet --yes awscli passlib && mamba clean --all -f -y
 
 # Scripts for Jenkins/Supervisor
-RUN mkdir -p /usr/local/bin/before-notebook.d && \
-    cp /tmp/resource/conf/onboot/* /usr/local/bin/before-notebook.d/ && \
+# Jenkins keeps its war and temporary files out of /tmp, as the Jenkins package does for its war,
+# so that cleaning /tmp leaves it running
+RUN mkdir -p /var/cache/jupyter-with-jenkins/jenkins-war /var/cache/jupyter-with-jenkins/jenkins-tmp && \
+    chown $NB_USER /var/cache/jupyter-with-jenkins/jenkins-war /var/cache/jupyter-with-jenkins/jenkins-tmp && \
+    mkdir -p /usr/local/bin/before-notebook.d && \
+    cp /opt/jupyter-with-jenkins/resource/conf/onboot/* /usr/local/bin/before-notebook.d/ && \
     chmod +x /usr/local/bin/before-notebook.d/* && \
-    cp -fr /tmp/resource/conf/supervisor /opt/
+    cp -fr /opt/jupyter-with-jenkins/resource/conf/supervisor /opt/
 
 # Boot scripts to perform /usr/local/bin/before-notebook.d/* on JupyterHub
 RUN mkdir -p /opt/jupyter-with-jenkins/original/bin/ && \
@@ -75,23 +79,23 @@ RUN mkdir -p /opt/jupyter-with-jenkins/original/bin/ && \
     mv /opt/conda/bin/jupyterhub-singleuser /opt/jupyter-with-jenkins/original/bin/jupyterhub-singleuser && \
     mv /opt/conda/bin/jupyter-notebook /opt/jupyter-with-jenkins/original/bin/jupyter-notebook && \
     mv /opt/conda/bin/jupyter-lab /opt/jupyter-with-jenkins/original/bin/jupyter-lab && \
-    cp /tmp/resource/conf/bin/jupyter* /opt/conda/bin/ && \
-    cp /tmp/resource/conf/bin/*.sh /opt/jupyter-with-jenkins/bin/ && \
+    cp /opt/jupyter-with-jenkins/resource/conf/bin/jupyter* /opt/conda/bin/ && \
+    cp /opt/jupyter-with-jenkins/resource/conf/bin/*.sh /opt/jupyter-with-jenkins/bin/ && \
     chmod +x /opt/conda/bin/jupyterhub-singleuser /opt/conda/bin/jupyter-notebook /opt/conda/bin/jupyter-lab \
         /opt/jupyter-with-jenkins/bin/*
 
 # WebAuthn server for Using Passkey.ipynb
-RUN cp -r /tmp/resource/passkey-demo /opt/jupyter-with-jenkins/passkey-demo
+RUN cp -r /opt/jupyter-with-jenkins/resource/passkey-demo /opt/jupyter-with-jenkins/passkey-demo
 
 # Configuration for Server Proxy
-RUN cat /tmp/resource/conf/jupyter_notebook_config.py >> $CONDA_DIR/etc/jupyter/jupyter_notebook_config.py
-RUN chown $NB_USER /tmp/resource/*.ipynb
+RUN cat /opt/jupyter-with-jenkins/resource/conf/jupyter_notebook_config.py >> $CONDA_DIR/etc/jupyter/jupyter_notebook_config.py
+RUN chown $NB_USER /opt/jupyter-with-jenkins/resource/*.ipynb
 
 USER $NB_USER
 
 # Replace contents
 RUN rm /home/$NB_USER/*.ipynb /home/$NB_USER/*.md && \
     rm -fr /home/$NB_USER/images /home/$NB_USER/resources && \
-    cp /tmp/resource/*.md /home/$NB_USER/ && \
-    cp /tmp/resource/*.ipynb /home/$NB_USER/ && \
-    cp -fr /tmp/resource/images /home/$NB_USER/
+    cp /opt/jupyter-with-jenkins/resource/*.md /home/$NB_USER/ && \
+    cp /opt/jupyter-with-jenkins/resource/*.ipynb /home/$NB_USER/ && \
+    cp -fr /opt/jupyter-with-jenkins/resource/images /home/$NB_USER/
