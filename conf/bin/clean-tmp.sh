@@ -1,11 +1,15 @@
 #!/bin/bash
-# Remove files and empty directories in /tmp and /var/tmp left unused for 10 days, as no service of the OS
-# cleans them in the container. Like systemd-tmpfiles, a file is left while any of its access, modification
-# and change times is recent
+# Remove files and empty directories in /tmp and /var/tmp left unused for CLEAN_TMP_MAX_AGE_MINUTES
+# (10 days by default), as no service of the OS cleans them in the container. Like systemd-tmpfiles, a file is
+# left while any of its access, modification and change times is recent
 
 set -euo pipefail
 
-max_age_min=$((10 * 24 * 60))
+max_age_min=${CLEAN_TMP_MAX_AGE_MINUTES:-$((10 * 24 * 60))}
+if ! [[ "$max_age_min" =~ ^[1-9][0-9]*$ ]]; then
+    echo "CLEAN_TMP_MAX_AGE_MINUTES must be a positive integer: $max_age_min" >&2
+    exit 1
+fi
 interval_sec=3600
 
 # The base image puts its own files in /tmp, e.g. /tmp/custom.css; remove only files made after the container started.
