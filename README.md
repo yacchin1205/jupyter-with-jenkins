@@ -40,6 +40,8 @@ cd /home/jovyan/
 papermill "Using Selenium.ipynb" "${WORKSPACE}/${BUILD_ID}.ipynb"
 ```
 
+The container removes the files in `/tmp` and `/var/tmp` left unused for 10 days. If scheduled jobs fill the local storage faster than that, shorten it with the environment variable `CLEAN_TMP_MAX_AGE_MINUTES`, e.g. `-e CLEAN_TMP_MAX_AGE_MINUTES=1440` for a day.
+
 # Deploy jupyter-with-jenkins to your environment
 
 ## On Your Docker Engine
